@@ -6,16 +6,18 @@ import { PRICED_CURRENCIES, costInCents, type PricedCurrency, type PricingRates,
  *
  *   partner payout (₦) = goods + fulfilment fee       (one partner, one line)
  *   cost (₦)           = partner payout + packaging    (packaging is our cost)
- *   deductions (%)     = platform share + FX buffer + the dearest card fee
+ *   deductions (%)     = platform share + FX buffer + the highest card fee
  *   price (US$)        = cost ÷ ₦-per-US$ ÷ (1 − deductions)
  *   price (CAD/GBP)    = price (US$) × rate
  *
  * One fulfilment partner per order is owed fixed naira (the order's line), so
  * the platform's share is what is left of the price once card fees, the
- * partner and the packaging are paid. Pricing against the dearest card fee
- * keeps the platform share at least `platformBps` in every currency; the FX
- * buffer is headroom for the naira strengthening while a published price is
- * fixed. The fulfilment fee depends on the recipient's state band
+ * partner and the packaging are paid. Pricing against the highest card fee
+ * (of US$/CA$/£) keeps the platform share at least `platformBps` in every
+ * currency; where a currency's fee is lower (CAD), the difference stays with
+ * the platform. The FX buffer is headroom for the naira strengthening while a
+ * published price is fixed: the customer pays it, and it stays with the
+ * platform unless the naira moves. The fulfilment fee depends on the recipient's state band
  * (fulfilment-bands.ts): a published price is built on the PRICING band
  * (HIGH), so it covers every state.
  *
@@ -56,8 +58,8 @@ export function stackCostNgn(stack: CostStack): number {
 }
 
 export function deductionPercent(platformBps: number, rules: StackRules): number {
-  const dearestCard = Math.max(...PRICED_CURRENCIES.map((c) => rules.cardFeePercent[c]));
-  return platformBps / 100 + rules.fxBufferPercent + dearestCard;
+  const highestCard = Math.max(...PRICED_CURRENCIES.map((c) => rules.cardFeePercent[c]));
+  return platformBps / 100 + rules.fxBufferPercent + highestCard;
 }
 
 export function publishStackPrices(

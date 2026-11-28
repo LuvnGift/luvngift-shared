@@ -15,7 +15,7 @@ export interface StackQuote {
   platformBps: number;
   fxBufferPercent: number;
   cardFeePercent: Record<PricedCurrency, number>;
-  /** Platform + FX buffer + the dearest card fee, in percent. */
+  /** Platform + FX buffer + the highest card fee, in percent. */
   deductionPercent: number;
   costUsdCents: number;
   /** The US$ price of record. */
