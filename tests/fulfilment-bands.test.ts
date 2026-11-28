@@ -86,7 +86,7 @@ describe('cost stack: goods + fulfilment fee + packaging', () => {
     expect(stackCostNgn(stack)).toBe(50_000_00);
   });
 
-  it('builds the price on the whole cost and the dearest card fee', () => {
+  it('builds the price on the whole cost and the highest card fee', () => {
     // ₦50,000 ÷ 1500 = US$33.33…; deductions 25 + 5 + 4 = 34% → ÷ 0.66
     const published = publishStackPrices(stack, 2500, stackRules, rates);
     expect(published.usdCents).toBe(Math.ceil((50_000_00 / 1500) / 0.66));

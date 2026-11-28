@@ -266,4 +266,25 @@ export interface OrderMoneyView {
     fundingRate: number;
     fundingDate: string;
   } | null;
+  /**
+   * Who gets what, at TODAY's pricing rates, in the order's currency (minor
+   * units). Works before a partner is assigned. The card fee is the admin
+   * estimate, and packaging is the bundle's or plan's current figure (neither
+   * is stored on the order). Admin-only.
+   */
+  split: OrderSplitView;
+}
+
+export interface OrderSplitView {
+  currency: string;
+  buyerPaidMinor: number;
+  cardFeePercent: number;
+  cardFeeMinor: number;
+  /** Null = no partner amount set yet. */
+  partnerNgn: number | null;
+  partnerMinor: number | null;
+  packagingNgn: number;
+  packagingMinor: number | null;
+  /** Null when today's rates are unavailable. Negative = the order loses money. */
+  luvngiftKeepsMinor: number | null;
 }
