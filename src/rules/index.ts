@@ -23,3 +23,4 @@ export * from './payouts';
 export * from './partner-contact';
 export * from './reviews';
 export * from './marketing';
+export * from './billing';

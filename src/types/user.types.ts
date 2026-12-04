@@ -1,4 +1,5 @@
 import { Currency, UserRole } from './common.types';
+import type { BuyerCountry } from '../rules/billing';
 
 export interface User {
   id: string;
@@ -25,6 +26,14 @@ export interface User {
   billingPostalCode?: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * GET {web}/api/geo: the country the caller's IP address points to, when it
+ * is one we take payment from. A guess for display and form pre-fill only.
+ */
+export interface GeoCountryResponse {
+  country: BuyerCountry | null;
 }
 
 export interface Address {

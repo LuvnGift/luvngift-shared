@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BUYER_COUNTRIES } from '../rules/billing';
 
 // ── Reusable primitives ──────────────────────────────────────────────────────
 
@@ -94,7 +95,7 @@ export const updateProfileSchema = z.object({
   preferredCurrency: z.enum(['CAD', 'USD', 'GBP']).optional(),
   profilePicture: z.string().url('Must be a valid URL').optional(),
   /** ISO 3166-1 alpha-2 country code of the buyer ('CA', 'US', 'GB') */
-  buyerCountry: z.enum(['CA', 'US', 'GB']).optional(),
+  buyerCountry: z.enum(BUYER_COUNTRIES).optional(),
   /** Province/state code — required for CA (tax), optional otherwise */
   buyerProvince: z
     .string()
@@ -109,9 +110,9 @@ export const updateProfileSchema = z.object({
   billingPostalCode: postalField,
 });
 
-/** Dedicated schema for the post-verification billing address setup step */
+/** The billing address, as asked for at checkout and on the account page. */
 export const updateLocationSchema = z.object({
-  buyerCountry: z.enum(['CA', 'US', 'GB'], { required_error: 'Country is required' }),
+  buyerCountry: z.enum(BUYER_COUNTRIES, { required_error: 'Country is required' }),
   buyerProvince: z
     .string()
     .trim()
