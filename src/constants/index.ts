@@ -2,6 +2,8 @@
  * Values every app must agree on exactly.
  */
 
+export * from './countries';
+
 /**
  * Nigerian states + FCT, used for recipient addresses, partner coverage and
  * catalogue availability. Stored verbatim in `Address.state` and

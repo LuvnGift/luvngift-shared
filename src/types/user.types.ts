@@ -1,5 +1,4 @@
 import { Currency, UserRole } from './common.types';
-import type { BuyerCountry } from '../rules/billing';
 
 export interface User {
   id: string;
@@ -14,7 +13,7 @@ export interface User {
   profilePicture?: string;
   phone?: string;
   preferredCurrency: Currency;
-  /** ISO 3166-1 alpha-2 country code of the buyer (e.g. 'CA', 'US', 'GB') */
+  /** ISO 3166-1 alpha-2 code of the buyer's billing country; any country */
   buyerCountry?: string;
   /** Province/state code — required for Canada (drives tax), optional for US/GB */
   buyerProvince?: string;
@@ -29,11 +28,11 @@ export interface User {
 }
 
 /**
- * GET {web}/api/geo: the country the caller's IP address points to, when it
- * is one we take payment from. A guess for display and form pre-fill only.
+ * GET {web}/api/geo: the ISO country code the caller's IP address points to,
+ * or null. A guess for display and form pre-fill only, never stored.
  */
 export interface GeoCountryResponse {
-  country: BuyerCountry | null;
+  country: string | null;
 }
 
 export interface Address {

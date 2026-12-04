@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BUYER_COUNTRIES } from '../rules/billing';
+import { isCountryCode } from '../constants/countries';
 
 // ── Reusable primitives ──────────────────────────────────────────────────────
 
@@ -75,6 +75,14 @@ const postalField = z
   .regex(/^[a-zA-Z0-9\s\-]+$/, 'Enter a valid postal / ZIP code')
   .optional();
 
+/** Any ISO 3166-1 alpha-2 country from COUNTRIES; upper-cased before checking. */
+const countryField = () =>
+  z.string({ required_error: 'Country is required' })
+    .trim()
+    .min(1, 'Country is required')
+    .toUpperCase()
+    .refine(isCountryCode, 'Choose a country from the list');
+
 // ── Schemas ──────────────────────────────────────────────────────────────────
 
 export const updateProfileSchema = z.object({
@@ -94,8 +102,8 @@ export const updateProfileSchema = z.object({
   phone: phoneField.optional(),
   preferredCurrency: z.enum(['CAD', 'USD', 'GBP']).optional(),
   profilePicture: z.string().url('Must be a valid URL').optional(),
-  /** ISO 3166-1 alpha-2 country code of the buyer ('CA', 'US', 'GB') */
-  buyerCountry: z.enum(BUYER_COUNTRIES).optional(),
+  /** ISO 3166-1 alpha-2 code of the buyer's billing country: any country (CA$ / £ / US$ by getUserCurrency) */
+  buyerCountry: countryField().optional(),
   /** Province/state code — required for CA (tax), optional otherwise */
   buyerProvince: z
     .string()
@@ -112,7 +120,7 @@ export const updateProfileSchema = z.object({
 
 /** The billing address, as asked for at checkout and on the account page. */
 export const updateLocationSchema = z.object({
-  buyerCountry: z.enum(BUYER_COUNTRIES, { required_error: 'Country is required' }),
+  buyerCountry: countryField(),
   buyerProvince: z
     .string()
     .trim()
