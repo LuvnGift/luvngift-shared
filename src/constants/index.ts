@@ -3,6 +3,7 @@
  */
 
 export * from './countries';
+export * from './regions';
 
 /**
  * Nigerian states + FCT, used for recipient addresses, partner coverage and

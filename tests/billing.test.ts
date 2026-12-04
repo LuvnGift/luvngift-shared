@@ -1,4 +1,8 @@
 import {
+  CANADIAN_PROVINCES,
+  US_STATES,
+  regionLabel,
+  regionOptions,
   COUNTRIES,
   countryName,
   getUserCurrency,
@@ -216,5 +220,37 @@ describe('the full billing address', () => {
 
   it('refuses characters a street line cannot contain', () => {
     expect(updateLocationSchema.safeParse({ ...full, billingStreet2: '<script>' }).success).toBe(false);
+  });
+});
+
+describe('region lists', () => {
+  it('lists the 13 Canadian provinces and territories and the 50 states plus DC', () => {
+    expect(CANADIAN_PROVINCES).toHaveLength(13);
+    expect(US_STATES).toHaveLength(51);
+    expect(US_STATES.some((s) => s.code === 'DC')).toBe(true);
+  });
+
+  it('offers a list only for Canada and the US; elsewhere the region is typed', () => {
+    expect(regionOptions('CA')).toBe(CANADIAN_PROVINCES);
+    expect(regionOptions('US')).toBe(US_STATES);
+    expect(regionOptions('GB')).toBeNull();
+    expect(regionOptions('DE')).toBeNull();
+  });
+
+  it('names the field the way the country does', () => {
+    expect(regionLabel('CA')).toBe('Province / Territory');
+    expect(regionLabel('US')).toBe('State');
+    expect(regionLabel('GB')).toBe('County');
+    expect(regionLabel('DE')).toBe('State / province / region');
+  });
+
+  it('accepts every listed code as a billing province', () => {
+    for (const { code } of [...CANADIAN_PROVINCES, ...US_STATES]) {
+      const country = CANADIAN_PROVINCES.some((p) => p.code === code) ? 'CA' : 'US';
+      const res = updateLocationSchema.safeParse({
+        buyerCountry: country, buyerProvince: code, billingStreet: '1 Main St', billingCity: 'Town', billingPostalCode: '12345',
+      });
+      expect(res.success).toBe(true);
+    }
   });
 });
