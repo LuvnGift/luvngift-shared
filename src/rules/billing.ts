@@ -21,23 +21,51 @@ export function toCountryCode(raw: string | null | undefined): string | null {
   return isCountryCode(iso) ? iso : null;
 }
 
-/** The billing fields an order needs, as they sit on the user. */
+/**
+ * Countries with no states, provinces or regions in their addresses. The
+ * billing form does not show the field for them; everywhere else it is
+ * required (user decision 2026-12-03).
+ */
+export const COUNTRIES_WITHOUT_REGIONS: readonly string[] = ['SG', 'MC', 'HK', 'VA'];
+
+/** Countries where every address has a postal / ZIP code, so it is required. */
+export const POSTAL_CODE_COUNTRIES: readonly string[] = ['CA', 'US', 'GB'];
+
+/** True when a billing address in `country` must have a state / province / region. */
+export function needsRegion(country: string | null | undefined): boolean {
+  const code = toCountryCode(country);
+  return code === null || !COUNTRIES_WITHOUT_REGIONS.includes(code);
+}
+
+/** True when a billing address in `country` must have a postal / ZIP code. */
+export function needsPostalCode(country: string | null | undefined): boolean {
+  const code = toCountryCode(country);
+  return code !== null && POSTAL_CODE_COUNTRIES.includes(code);
+}
+
+/** The billing address as it sits on the user. */
 export interface BillingFields {
   buyerCountry?: string | null;
+  buyerProvince?: string | null;
   billingStreet?: string | null;
   billingCity?: string | null;
+  billingPostalCode?: string | null;
 }
 
 /**
- * True when the account holds enough of a billing address to place an order:
- * a country, a street and a city. The API refuses an order without it;
- * checkout asks for it only when this is false.
+ * True when the account holds a complete billing address: a country, a street,
+ * a city, a state / province / region (unless the country has none) and a
+ * postal code where the country always has one. The same rule the billing form
+ * enforces, so the API refuses an order exactly when checkout would ask.
  */
 export function hasBillingAddress(user: BillingFields | null | undefined): boolean {
   if (!user) return false;
-  return toCountryCode(user.buyerCountry) !== null
-    && !!user.billingStreet?.trim()
-    && !!user.billingCity?.trim();
+  const country = toCountryCode(user.buyerCountry);
+  if (country === null) return false;
+  return !!user.billingStreet?.trim()
+    && !!user.billingCity?.trim()
+    && (!needsRegion(country) || !!user.buyerProvince?.trim())
+    && (!needsPostalCode(country) || !!user.billingPostalCode?.trim());
 }
 
 /**

@@ -4,6 +4,8 @@ import {
   getUserCurrency,
   hasBillingAddress,
   isCountryCode,
+  needsPostalCode,
+  needsRegion,
   pricingCountry,
   toCountryCode,
   updateLocationSchema,
@@ -49,29 +51,62 @@ describe('toCountryCode', () => {
   });
 });
 
-describe('hasBillingAddress', () => {
-  const full = { buyerCountry: 'CA', billingStreet: '1 King St', billingCity: 'Toronto' };
+describe('needsRegion / needsPostalCode', () => {
+  it('asks every country for a state / province except those with none', () => {
+    expect(needsRegion('CA')).toBe(true);
+    expect(needsRegion('DE')).toBe(true);
+    expect(needsRegion('NG')).toBe(true);
+    for (const c of ['SG', 'MC', 'HK', 'VA']) expect(needsRegion(c)).toBe(false);
+  });
 
-  it('is true for a country, a street and a city', () => {
+  it('requires a postal code in Canada, the US and the UK only', () => {
+    for (const c of ['CA', 'US', 'GB', 'uk']) expect(needsPostalCode(c)).toBe(true);
+    for (const c of ['DE', 'NG', 'HK', null]) expect(needsPostalCode(c)).toBe(false);
+  });
+});
+
+describe('hasBillingAddress', () => {
+  const full = {
+    buyerCountry: 'CA',
+    buyerProvince: 'ON',
+    billingStreet: '1 King St',
+    billingCity: 'Toronto',
+    billingPostalCode: 'M5H 1A1',
+  };
+
+  it('is true for a complete address', () => {
     expect(hasBillingAddress(full)).toBe(true);
   });
 
   it('accepts any country, not only those with their own currency', () => {
-    expect(hasBillingAddress({ ...full, buyerCountry: 'DE' })).toBe(true);
-    expect(hasBillingAddress({ ...full, buyerCountry: 'NG' })).toBe(true);
+    expect(hasBillingAddress({ ...full, buyerCountry: 'DE', billingPostalCode: null })).toBe(true);
+    expect(hasBillingAddress({ ...full, buyerCountry: 'NG', billingPostalCode: null })).toBe(true);
   });
 
-  it('is false when any of the three is missing or blank', () => {
+  it('is false when the country, street or city is missing or blank', () => {
     expect(hasBillingAddress({ ...full, buyerCountry: null })).toBe(false);
     expect(hasBillingAddress({ ...full, billingStreet: '   ' })).toBe(false);
     expect(hasBillingAddress({ ...full, billingCity: undefined })).toBe(false);
   });
 
-  it('is false for a code that is not a country', () => {
-    expect(hasBillingAddress({ ...full, buyerCountry: 'ZZ' })).toBe(false);
+  it('is false without a state / province, in any country that has them', () => {
+    expect(hasBillingAddress({ ...full, buyerProvince: null })).toBe(false);
+    expect(hasBillingAddress({ ...full, buyerCountry: 'DE', buyerProvince: ' ' })).toBe(false);
   });
 
-  it('is false with no user', () => {
+  it('needs no state / province where the country has none', () => {
+    expect(hasBillingAddress({ ...full, buyerCountry: 'SG', buyerProvince: null, billingPostalCode: null }))
+      .toBe(true);
+  });
+
+  it('needs a postal code in CA / US / GB, and not elsewhere', () => {
+    expect(hasBillingAddress({ ...full, billingPostalCode: null })).toBe(false);
+    expect(hasBillingAddress({ ...full, buyerCountry: 'GB', billingPostalCode: '' })).toBe(false);
+    expect(hasBillingAddress({ ...full, buyerCountry: 'DE', billingPostalCode: null })).toBe(true);
+  });
+
+  it('is false for a code that is not a country, or no user', () => {
+    expect(hasBillingAddress({ ...full, buyerCountry: 'ZZ' })).toBe(false);
     expect(hasBillingAddress(null)).toBe(false);
   });
 });
@@ -101,17 +136,18 @@ describe('pricingCountry', () => {
 });
 
 describe('billing country in the schemas', () => {
-  const base = { billingStreet: '1 Main St', billingCity: 'Berlin' };
+  const base = { billingStreet: '1 Main St', billingCity: 'Berlin', buyerProvince: 'Berlin' };
 
   it('accepts any country and stores it upper-cased', () => {
     const parsed = updateLocationSchema.parse({ ...base, buyerCountry: 'de' });
     expect(parsed.buyerCountry).toBe('DE');
   });
 
-  it('still requires a province for Canada', () => {
-    expect(updateLocationSchema.safeParse({ ...base, buyerCountry: 'CA' }).success).toBe(false);
-    expect(updateLocationSchema.safeParse({ ...base, buyerCountry: 'CA', buyerProvince: 'ON' }).success)
-      .toBe(true);
+  it('requires a postal code for Canada', () => {
+    expect(updateLocationSchema.safeParse({ ...base, buyerCountry: 'CA', buyerProvince: 'ON' }).success).toBe(false);
+    expect(
+      updateLocationSchema.safeParse({ ...base, buyerCountry: 'CA', buyerProvince: 'ON', billingPostalCode: 'K2J 0A8' }).success,
+    ).toBe(true);
   });
 
   it('refuses an empty or unknown country', () => {
@@ -124,5 +160,61 @@ describe('billing country in the schemas', () => {
   it('lets a profile update leave the country out', () => {
     expect(updateProfileSchema.safeParse({ firstName: 'Ada' }).success).toBe(true);
     expect(updateProfileSchema.safeParse({ buyerCountry: 'IE' }).success).toBe(true);
+  });
+});
+
+describe('the full billing address', () => {
+  const full = {
+    buyerCountry: 'DE',
+    buyerProvince: 'Baden-Württemberg',
+    billingStreet: 'Königstraße 1',
+    billingStreet2: 'Apt. 4B',
+    billingCity: 'Stuttgart',
+    billingPostalCode: '70173',
+  };
+
+  it('keeps every field, for any country', () => {
+    expect(updateLocationSchema.parse(full)).toEqual(full);
+  });
+
+  it('accepts real region names: accents, apostrophes and dots', () => {
+    for (const region of ["Côte-d'Or", 'St. Gallen', 'Île-de-France', 'County Durham']) {
+      expect(updateLocationSchema.safeParse({ ...full, buyerProvince: region }).success).toBe(true);
+    }
+  });
+
+  it('turns a blank optional field into null, so saving clears an old value', () => {
+    const parsed = updateLocationSchema.parse({ ...full, billingStreet2: '  ', billingPostalCode: '' });
+    expect(parsed).toMatchObject({ billingStreet2: null, billingPostalCode: null });
+  });
+
+  it('requires a state / province in every country that has them', () => {
+    const blank = updateLocationSchema.safeParse({ ...full, buyerProvince: '' });
+    expect(blank.success).toBe(false);
+    expect(blank.error?.issues[0]).toMatchObject({ path: ['buyerProvince'], message: 'State / province is required' });
+  });
+
+  it('needs no state / province where the country has none', () => {
+    const sg = updateLocationSchema.parse({ ...full, buyerCountry: 'SG', buyerProvince: '' });
+    expect(sg.buyerProvince).toBeNull();
+  });
+
+  it('requires a postal code in the US and the UK, not in Germany', () => {
+    for (const c of ['US', 'GB']) {
+      const res = updateLocationSchema.safeParse({ ...full, buyerCountry: c, billingPostalCode: '' });
+      expect(res.error?.issues[0]).toMatchObject({ path: ['billingPostalCode'] });
+    }
+    expect(updateLocationSchema.safeParse({ ...full, billingPostalCode: '' }).success).toBe(true);
+  });
+
+  it('leaves a field that was not sent alone', () => {
+    const parsed = updateProfileSchema.parse({ billingCity: 'Bonn' });
+    expect(parsed).not.toHaveProperty('billingPostalCode');
+    expect(parsed).not.toHaveProperty('buyerProvince');
+  });
+
+
+  it('refuses characters a street line cannot contain', () => {
+    expect(updateLocationSchema.safeParse({ ...full, billingStreet2: '<script>' }).success).toBe(false);
   });
 });

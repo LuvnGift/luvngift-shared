@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isCountryCode } from '../constants/countries';
+import { needsPostalCode, needsRegion } from '../rules/billing';
 
 // ── Reusable primitives ──────────────────────────────────────────────────────
 
@@ -67,13 +68,53 @@ const streetField = (min = 5, max = 200) =>
     .max(max)
     .regex(/^[a-zA-ZÀ-ÖØ-öø-ÿ0-9\s,.'#\-/]+$/, 'Street address contains invalid characters');
 
-/** Postal / ZIP codes: alphanumeric with optional spaces and hyphens */
+/**
+ * A billing field left blank (or cleared) arrives as ''. The billing form
+ * always sends every field, so blank means "none": null clears a saved value
+ * instead of keeping one from a previous address.
+ */
+const blankToNull = (v: string): string | null => v || null;
+
+/** Recipient postal code. Optional; a field left blank arrives as '' and is treated as not given. */
 const postalField = z
   .string()
   .trim()
   .max(20)
-  .regex(/^[a-zA-Z0-9\s\-]+$/, 'Enter a valid postal / ZIP code')
+  .regex(/^[a-zA-Z0-9\s\-]*$/, 'Enter a valid postal / ZIP code')
+  .transform((v) => v || undefined)
   .optional();
+
+/**
+ * State, province, county or region of the billing address, in any country.
+ * Same characters as a city (accents, apostrophes, dots: "Baden-Württemberg",
+ * "Côte-d'Or", "St. Gallen"). Required unless the country has none: see
+ * updateLocationSchema.
+ */
+const provinceField = () =>
+  z.string()
+    .trim()
+    .max(50, 'State / province must be at most 50 characters')
+    .regex(/^[a-zA-ZÀ-ÖØ-öø-ÿ0-9'\-\s.]*$/, 'State / province contains invalid characters')
+    .transform(blankToNull)
+    .optional();
+
+/** Second line of the billing street address: apartment, suite, unit, building. Optional. */
+const streetLine2Field = () =>
+  z.string()
+    .trim()
+    .max(200, 'Apartment / suite must be at most 200 characters')
+    .regex(/^[a-zA-ZÀ-ÖØ-öø-ÿ0-9\s,.'#\-/]*$/, 'Apartment / suite contains invalid characters')
+    .transform(blankToNull)
+    .optional();
+
+/** Billing postal / ZIP code. Required in CA / US / GB (updateLocationSchema); blank clears a saved one. */
+const billingPostalField = () =>
+  z.string()
+    .trim()
+    .max(20)
+    .regex(/^[a-zA-Z0-9\s\-]*$/, 'Enter a valid postal / ZIP code')
+    .transform(blankToNull)
+    .optional();
 
 /** Any ISO 3166-1 alpha-2 country from COUNTRIES; upper-cased before checking. */
 const countryField = () =>
@@ -104,37 +145,32 @@ export const updateProfileSchema = z.object({
   profilePicture: z.string().url('Must be a valid URL').optional(),
   /** ISO 3166-1 alpha-2 code of the buyer's billing country: any country (CA$ / £ / US$ by getUserCurrency) */
   buyerCountry: countryField().optional(),
-  /** Province/state code — required for CA (tax), optional otherwise */
-  buyerProvince: z
-    .string()
-    .trim()
-    .min(2, 'Province/state is required')
-    .max(50)
-    .regex(/^[a-zA-Z\s\-]+$/, 'Province/state contains invalid characters')
-    .optional(),
+  /** State / province / region of the billing address */
+  buyerProvince: provinceField(),
   /** Buyer billing address fields */
   billingStreet: streetField().optional(),
+  billingStreet2: streetLine2Field(),
   billingCity: placeField('City', 2, 100).optional(),
-  billingPostalCode: postalField,
+  billingPostalCode: billingPostalField(),
 });
 
 /** The billing address, as asked for at checkout and on the account page. */
 export const updateLocationSchema = z.object({
   buyerCountry: countryField(),
-  buyerProvince: z
-    .string()
-    .trim()
-    .min(2, 'Province/state is required')
-    .max(50)
-    .regex(/^[a-zA-Z\s\-]+$/, 'Province/state contains invalid characters')
-    .optional(),
+  buyerProvince: provinceField(),
   billingStreet: streetField(),
+  billingStreet2: streetLine2Field(),
   billingCity: placeField('City', 2, 100),
-  billingPostalCode: postalField,
-}).refine(
-  (data) => data.buyerCountry !== 'CA' || !!data.buyerProvince,
-  { message: 'Province is required for Canadian buyers', path: ['buyerProvince'] },
-);
+  billingPostalCode: billingPostalField(),
+}).superRefine((data, ctx) => {
+  // Same rule as hasBillingAddress, so a saved address is always complete.
+  if (needsRegion(data.buyerCountry) && !data.buyerProvince) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'State / province is required', path: ['buyerProvince'] });
+  }
+  if (needsPostalCode(data.buyerCountry) && !data.billingPostalCode) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Postal / ZIP code is required', path: ['billingPostalCode'] });
+  }
+});
 
 export const createAddressSchema = z.object({
   recipientName: nameField('Recipient name', 2, 100),

@@ -15,10 +15,12 @@ export interface User {
   preferredCurrency: Currency;
   /** ISO 3166-1 alpha-2 code of the buyer's billing country; any country */
   buyerCountry?: string;
-  /** Province/state code — required for Canada (drives tax), optional for US/GB */
+  /** State / province / region of the billing address: required for Canada, optional elsewhere */
   buyerProvince?: string;
   /** Buyer's billing street address */
   billingStreet?: string;
+  /** Second line of the billing street address: apartment, suite, unit */
+  billingStreet2?: string;
   /** Buyer's billing city */
   billingCity?: string;
   /** Buyer's billing postal / ZIP code */
