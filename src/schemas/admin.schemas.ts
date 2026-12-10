@@ -22,6 +22,14 @@ import { BUNDLE_LINES_MAX, BUNDLE_LINE_QUANTITY_MAX } from '../rules/bundle-edit
 export const KOBO_MAX = 100_000_000_00;
 export const koboSchema = z.number().int().min(0).max(KOBO_MAX);
 
+/**
+ * The largest naira amount, in kobo, one database column can hold (Postgres
+ * `integer`, about ₦21.4m). Goods totals, published sourcing amounts and
+ * partner lines are stored in such columns, so a total past this is refused
+ * with a message instead of failing the write.
+ */
+export const KOBO_STORED_MAX = 2_147_483_647;
+
 /** Percent with at most two decimals (25.5 = 25.5%). Stored as basis points. */
 export const percentSchema = (max: number) =>
   z
@@ -196,8 +204,12 @@ export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 
 export const CATALOGUE_ITEM_NAME_MAX = 120;
 export const CATALOGUE_ITEM_DESCRIPTION_MAX = 500;
-/** Sourcing cost cap in kobo (₦1m per unit). */
-export const CATALOGUE_ITEM_COST_MAX = 1_000_000_00;
+/**
+ * Sourcing cost cap in kobo (₦10m per unit). Some items (live flowers) cost
+ * more than ₦1m; the cap stays well under KOBO_STORED_MAX so a bundle can
+ * still hold more than one of them.
+ */
+export const CATALOGUE_ITEM_COST_MAX = 10_000_000_00;
 export const CATALOGUE_ITEM_STATES_MAX = 40;
 
 export const createItemSchema = z.object({
@@ -210,7 +222,7 @@ export const createItemSchema = z.object({
   stock: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
   /** Nigerian states this can be sourced in. Empty = available everywhere. */
-  availableStates: z.array(z.string().trim().min(2).max(50)).max(CATALOGUE_ITEM_STATES_MAX).optional(),
+  availableStates: z.array(z.enum(NIGERIAN_STATES)).max(CATALOGUE_ITEM_STATES_MAX).optional(),
 });
 
 export const updateItemSchema = createItemSchema.partial();
@@ -237,6 +249,52 @@ export const reorderItemCategoriesSchema = z.object({
 export const deleteItemCategorySchema = z.object({
   moveToId: z.string().min(1).optional(),
 });
+
+// ─── Catalogue import (spreadsheet) ──────────────────────────────────────────
+
+/** Rows in one import. A bigger catalogue is imported in more than one file. */
+export const CATALOGUE_IMPORT_MAX_ROWS = 1000;
+
+/**
+ * One spreadsheet row, as the web sends it after reading the cells. The API
+ * resolves the category by name and the item by `id`, else by name +
+ * description (see catalogueMatchKey). `rowNumber` is the sheet's own row
+ * number, so every problem can point at the row admin has to fix.
+ */
+export const catalogueImportRowSchema = z.object({
+  rowNumber: z.number().int().min(2).max(1_048_576),
+  id: z.string().cuid().optional(),
+  name: z.string().trim().min(2).max(CATALOGUE_ITEM_NAME_MAX),
+  description: z.string().trim().min(1).max(CATALOGUE_ITEM_DESCRIPTION_MAX).optional(),
+  category: z.string().trim().min(1).max(ITEM_CATEGORY_NAME_MAX),
+  /** Sourcing cost in kobo, always naira. */
+  price: z.number().int().positive().max(CATALOGUE_ITEM_COST_MAX),
+  /** Empty = available everywhere. */
+  availableStates: z.array(z.enum(NIGERIAN_STATES)).max(CATALOGUE_ITEM_STATES_MAX),
+  isActive: z.boolean(),
+});
+
+export const catalogueImportSchema = z.object({
+  rows: z
+    .array(catalogueImportRowSchema)
+    .min(1, 'The sheet has no item rows')
+    .max(CATALOGUE_IMPORT_MAX_ROWS, `Import at most ${CATALOGUE_IMPORT_MAX_ROWS} rows at a time`)
+    .refine(
+      (rows) => new Set(rows.map((r) => r.rowNumber)).size === rows.length,
+      'Each row number can appear once',
+    ),
+});
+
+/** Preview is the default: writing needs an explicit `dryRun=false`. */
+export const catalogueImportQuerySchema = z.object({
+  dryRun: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+});
+
+export type CatalogueImportRow = z.infer<typeof catalogueImportRowSchema>;
+export type CatalogueImportInput = z.infer<typeof catalogueImportSchema>;
 
 export type CreateItemCategoryInput = z.infer<typeof createItemCategorySchema>;
 export type UpdateItemCategoryInput = z.infer<typeof updateItemCategorySchema>;
