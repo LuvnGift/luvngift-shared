@@ -7,6 +7,7 @@ import {
   catalogueImportSchema,
   catalogueMatchKey,
   createItemSchema,
+  multipleUnitsWarning,
 } from '../src';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -97,5 +98,38 @@ describe('createItemSchema states', () => {
 
   it('refuses a misspelt state, which would hide the item from that state', () => {
     expect(createItemSchema.safeParse({ ...item, availableStates: ['lagos'] }).success).toBe(false);
+  });
+});
+
+describe('multipleUnitsWarning', () => {
+  it.each([
+    ['Titus Sardines', '3 × 125g tins', '3 × 1'],
+    ['Three Crowns Milk', '2x750g family packs', '2x7'],
+    ['McVitie’s Digestive', '2 packs', '2 packs'],
+    ['Sweet Corn & Green Peas', '4-can set', '4-can'],
+    ['Sweet Corn & Green Peas (2 cans each)', '', '2 cans'],
+    ['Parboiled rice', '15kg (3 × 5kg bags)', '3 × 5'],
+    ['Malt', '12 bottles', '12 bottles'],
+  ])('warns on %s / %s', (name, description, part) => {
+    expect(multipleUnitsWarning(name, description)).toContain(`"${part}`);
+  });
+
+  it.each([
+    ['Rice', '5kg bag'],
+    ['Power Oil', '1.4L bottle'],
+    ['Birthday cake', '8-inch'],
+    ['Ankara fabric', '6 yards'],
+    ['Pasta dinner kit', 'Serves 2'],
+    ['Malt', 'Carton of 12 bottles'],
+    ['Oraimo Power Bank (20,000mAh, 22.5W Fast Charge)', ''],
+    ['Apple iPhone 15 (128GB, Brand New)', null],
+    ['Luxury roses (24 stems)', 'Bouquet'],
+    ['Hijab set (2 premium scarves)', 'Set'],
+  ])('stays quiet on one unit: %s / %s', (name, description) => {
+    expect(multipleUnitsWarning(name, description)).toBeNull();
+  });
+
+  it('checks the description first, then the name', () => {
+    expect(multipleUnitsWarning('Sardines (3 tins)', '2 packs')).toContain('"2 packs"');
   });
 });
