@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MIN_REDEEM } from '../rules/points';
+import { editedBundleLinesSchema } from './bundle.schemas';
 
 // ── Reusable primitives ──────────────────────────────────────────────────────
 
@@ -63,10 +64,13 @@ const deliveryAddressSchema = z.object({
 
 export const createOrderSchema = z.object({
   bundleId: z.string().cuid().optional(),
-  items: z.array(z.object({
-    customItemId: z.string().cuid(),
-    quantity: z.number().int().positive(),
-  })).optional(),
+  /**
+   * The customer's edit of the bundle. Absent (or the same as the published
+   * bundle) = the published bundle at its published price.
+   */
+  items: editedBundleLinesSchema.optional(),
+  /** With `items`: the US$ price the customer was quoted; refused if it moved. */
+  expectedBundlePrice: z.number().int().positive().optional(),
   recipientName: nameField('Recipient name'),
   recipientPhone: phoneSchema,
   deliveryAddress: deliveryAddressSchema,
@@ -76,8 +80,9 @@ export const createOrderSchema = z.object({
   currency: z.enum(['CAD', 'USD', 'GBP']).optional(),
   /** Points to spend on this order; spent only once it is paid. */
   redeemPoints: z.number().int().min(MIN_REDEEM).max(1_000_000).optional(),
-}).refine(data => data.bundleId || (data.items && data.items.length > 0), {
-  message: 'Order must include either a bundle or at least one custom item',
+}).refine((data) => !!data.bundleId, {
+  message: 'Choose a bundle',
+  path: ['bundleId'],
 });
 
 /** A customer correcting the recipient of an order not yet with a vendor. */

@@ -7,6 +7,7 @@ import { phoneSchema } from './order.schemas';
 import { totpCodeSchema } from './partner-payout.schemas';
 import { FULFILMENT_BANDS, bandFeeProblem } from '../rules/fulfilment-bands';
 import { NIGERIAN_STATES } from '../constants';
+import { BUNDLE_LINES_MAX, BUNDLE_LINE_QUANTITY_MAX } from '../rules/bundle-edit';
 
 /**
  * The admin dashboard's wire contract with the API. The API validates every
@@ -54,9 +55,6 @@ export const toBps = (percent: number) => Math.round(percent * 100);
 
 // ─── Bundles ─────────────────────────────────────────────────────────────────
 
-/** Most different catalogue items one bundle may hold, and most of one item. */
-export const BUNDLE_LINES_MAX = 50;
-export const BUNDLE_LINE_QUANTITY_MAX = 50;
 
 /**
  * One line of a bundle: a catalogue item and how many. The catalogue is the
@@ -302,6 +300,14 @@ export const fulfilmentRulesSchema = z.object({
   requireRecipientConfirmation: z.boolean(),
 });
 
+/** Admin → Settings: the limits on customers editing a bundle. */
+export const bundleEditRulesSchema = z.object({
+  enabled: z.boolean(),
+  minPricePercent: z.number().int().min(0).max(100),
+  maxQuantity: z.number().int().min(1).max(BUNDLE_LINE_QUANTITY_MAX),
+});
+
+export type BundleEditRulesInput = z.infer<typeof bundleEditRulesSchema>;
 export type SubscriptionRulesInput = z.infer<typeof subscriptionRulesSchema>;
 export type FulfilmentRulesInput = z.infer<typeof fulfilmentRulesSchema>;
 

@@ -34,6 +34,11 @@ export interface Bundle {
    * prerendered pages need no extra fetch. Null until one is approved.
    */
   rating?: ReviewRatingSummary | null;
+  /**
+   * The customer may edit this bundle (built from the catalogue, priced on the
+   * cost stack, editing switched on). Embedded on the bundle detail read only.
+   */
+  editable?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
