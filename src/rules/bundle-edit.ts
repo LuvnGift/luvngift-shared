@@ -99,6 +99,74 @@ export interface BundleQuote {
   unavailableItemIds: string[];
 }
 
+// ─── Customised orders (admin) ───────────────────────────────────────────────
+
+/**
+ * One line of a bundle as an edited order records it. The published lines are
+ * saved WITH the order, because the bundle itself may be changed later.
+ */
+export interface BundleSnapshotLine {
+  customItemId: string | null;
+  name: string;
+  quantity: number;
+}
+
+export type BundleEditChangeKind = 'ADDED' | 'REMOVED' | 'QUANTITY';
+
+/** One difference between the published bundle and what the customer ordered. */
+export interface BundleEditChange {
+  kind: BundleEditChangeKind;
+  customItemId: string | null;
+  name: string;
+  /** Quantity in the published bundle (0 when ADDED). */
+  from: number;
+  /** Quantity ordered (0 when REMOVED). */
+  to: number;
+}
+
+/**
+ * What the customer changed: removals and quantity changes in the published
+ * bundle's order, then additions in the order's order. Lines are matched by
+ * catalogue item; a line without one never matches (it shows as removed or added).
+ */
+export function bundleEditChanges(
+  published: BundleSnapshotLine[],
+  ordered: BundleSnapshotLine[],
+): BundleEditChange[] {
+  const byId = new Map(ordered.filter((l) => l.customItemId).map((l) => [l.customItemId, l]));
+  const publishedIds = new Set(published.map((l) => l.customItemId).filter(Boolean));
+  const change = (kind: BundleEditChangeKind, l: BundleSnapshotLine, from: number, to: number) =>
+    ({ kind, customItemId: l.customItemId, name: l.name, from, to });
+  const changes: BundleEditChange[] = [];
+  for (const p of published) {
+    const o = p.customItemId ? byId.get(p.customItemId) : undefined;
+    if (!o) changes.push(change('REMOVED', p, p.quantity, 0));
+    else if (o.quantity !== p.quantity) changes.push(change('QUANTITY', p, p.quantity, o.quantity));
+  }
+  for (const o of ordered) {
+    if (!o.customItemId || !publishedIds.has(o.customItemId)) {
+      changes.push(change('ADDED', o, 0, o.quantity));
+    }
+  }
+  return changes;
+}
+
+/**
+ * A customised order, as admin reads it (order panel). Prices are US$ cents,
+ * like Bundle.price; goods are kobo. `null` on the order = not customised.
+ */
+export interface OrderBundleEditSummary {
+  /** The bundle's published price when the order was placed. */
+  publishedUsdCents: number;
+  /** What the customer's edit cost. */
+  editedUsdCents: number;
+  /** Null for a bundle with no recorded goods cost. */
+  publishedGoodsNgn: number | null;
+  editedGoodsNgn: number;
+  changes: BundleEditChange[];
+  createdAt: string;
+}
+
 /** A catalogue item a customer can add to a bundle. Never carries a cost. */
 export interface EditableItem {
   id: string;

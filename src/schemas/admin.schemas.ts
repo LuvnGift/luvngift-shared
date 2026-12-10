@@ -387,6 +387,8 @@ export const adminOrderListSchema = z.object({
   tab: z.enum(ORDER_TABS).default('all'),
   q: z.string().trim().max(100).optional(),
   sort: z.enum(ORDER_SORTS).default('newest'),
+  /** 'true' = only orders where the customer customised the bundle. A filter across every tab. */
+  customised: z.enum(['true']).optional(),
 });
 export type AdminOrderListInput = z.infer<typeof adminOrderListSchema>;
 

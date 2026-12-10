@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   addOneOf,
+  adminOrderListSchema,
+  bundleEditChanges,
   availableIn,
   linesOf,
   maxQuantityFor,
@@ -111,5 +113,42 @@ describe('editing lines', () => {
     expect(setLineQuantity(lines, OIL, 99, 10)).toContainEqual({ customItemId: OIL, quantity: 10 });
     const twice = addOneOf(addOneOf(lines, 'ckwine00000000000000000001', 10), 'ckwine00000000000000000001', 10);
     expect(twice).toContainEqual({ customItemId: 'ckwine00000000000000000001', quantity: 2 });
+  });
+});
+
+describe('bundleEditChanges', () => {
+  const SUGAR = 'cksugar0000000000000000001';
+  const published = [
+    { customItemId: RICE, name: 'Rice', quantity: 1 },
+    { customItemId: OIL, name: 'Power Oil', quantity: 2 },
+  ];
+
+  it('is empty for the published bundle, whatever the order', () => {
+    expect(bundleEditChanges(published, [...published].reverse())).toEqual([]);
+  });
+
+  it('reports removals, quantity changes and additions', () => {
+    const ordered = [
+      { customItemId: OIL, name: 'Power Oil', quantity: 4 },
+      { customItemId: SUGAR, name: 'Sugar', quantity: 1 },
+    ];
+    expect(bundleEditChanges(published, ordered)).toEqual([
+      { kind: 'REMOVED', customItemId: RICE, name: 'Rice', from: 1, to: 0 },
+      { kind: 'QUANTITY', customItemId: OIL, name: 'Power Oil', from: 2, to: 4 },
+      { kind: 'ADDED', customItemId: SUGAR, name: 'Sugar', from: 0, to: 1 },
+    ]);
+  });
+
+  it('never matches a line without a catalogue item', () => {
+    const legacy = [{ customItemId: null, name: 'Card', quantity: 1 }];
+    expect(bundleEditChanges(legacy, legacy).map((c) => c.kind)).toEqual(['REMOVED', 'ADDED']);
+  });
+});
+
+describe('adminOrderListSchema customised filter', () => {
+  it('accepts only "true"', () => {
+    expect(adminOrderListSchema.parse({ customised: 'true' }).customised).toBe('true');
+    expect(adminOrderListSchema.parse({}).customised).toBeUndefined();
+    expect(() => adminOrderListSchema.parse({ customised: 'false' })).toThrow();
   });
 });
