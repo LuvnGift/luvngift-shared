@@ -7,6 +7,11 @@ export interface BundleItem {
   name: string;
   description?: string;
   quantity: number;
+  /**
+   * The catalogue item this line is. Null only on a line saved before bundles
+   * were built from the catalogue. Carries no cost: costs are admin-only.
+   */
+  customItemId?: string | null;
 }
 
 export interface Bundle {
