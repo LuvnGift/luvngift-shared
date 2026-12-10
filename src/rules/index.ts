@@ -25,3 +25,4 @@ export * from './reviews';
 export * from './marketing';
 export * from './billing';
 export * from './bundle-edit';
+export * from './catalogue-import';
