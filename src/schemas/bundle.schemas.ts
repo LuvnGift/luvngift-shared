@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BUNDLE_LINES_MAX, BUNDLE_LINE_QUANTITY_MAX } from '../rules/bundle-edit';
 
 export const faqSchema = z.object({
   question: z.string().trim().min(3, 'Question is too short').max(300),
@@ -40,6 +41,34 @@ export const createBundleSchema = z.object({
 });
 
 export const updateBundleSchema = createBundleSchema.partial();
+
+/**
+ * A customer's edit of a bundle: catalogue items and quantities only. The text
+ * customers read comes from the bundle or the catalogue, never from them. The
+ * admin-set per-item limit is enforced by the API on top of this cap.
+ */
+export const editedBundleLinesSchema = z
+  .array(
+    z.object({
+      customItemId: z.string().cuid('Unknown item'),
+      quantity: z.number().int().min(1, 'Quantity must be at least 1').max(BUNDLE_LINE_QUANTITY_MAX),
+    }),
+  )
+  .min(1, 'Keep at least one item in the bundle')
+  .max(BUNDLE_LINES_MAX, `A bundle can hold at most ${BUNDLE_LINES_MAX} different items`)
+  .refine(
+    (lines) => new Set(lines.map((l) => l.customItemId)).size === lines.length,
+    'Each item can appear once: change its quantity instead',
+  );
+
+/** Price an edited bundle before checkout. `state`: the recipient's, to check availability. */
+export const bundleQuoteSchema = z.object({
+  items: editedBundleLinesSchema,
+  state: z.string().trim().min(2).max(50).optional(),
+});
+
+export type EditedBundleLine = z.infer<typeof editedBundleLinesSchema>[number];
+export type BundleQuoteInput = z.infer<typeof bundleQuoteSchema>;
 
 export const createOccasionSchema = z.object({
   name: z

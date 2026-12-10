@@ -7,6 +7,7 @@ import { phoneSchema } from './order.schemas';
 import { totpCodeSchema } from './partner-payout.schemas';
 import { FULFILMENT_BANDS, bandFeeProblem } from '../rules/fulfilment-bands';
 import { NIGERIAN_STATES } from '../constants';
+import { BUNDLE_LINES_MAX, BUNDLE_LINE_QUANTITY_MAX } from '../rules/bundle-edit';
 
 /**
  * The admin dashboard's wire contract with the API. The API validates every
@@ -54,15 +55,54 @@ export const toBps = (percent: number) => Math.round(percent * 100);
 
 // ─── Bundles ─────────────────────────────────────────────────────────────────
 
-/** How a bundle is priced: the price is derived from this when published, never typed. */
-export const bundlePricingSchema = costStackSchema.extend({
-  /** What one bundle's goods cost to buy, in kobo. */
-  sourcingNgn: koboSchema.refine((v) => v > 0, 'The goods cost must be more than zero'),
+
+/**
+ * One line of a bundle: a catalogue item and how many. The catalogue is the
+ * master price list, so the bundle's goods cost is worked out from its lines,
+ * never typed. `name` is what the customer reads and defaults to the catalogue
+ * item's name; `description` is an optional note such as "750ml bottle".
+ */
+export const bundleLineSchema = z.object({
+  customItemId: z.string().cuid('Choose an item from the catalogue'),
+  quantity: z.number().int().min(1, 'Quantity must be at least 1').max(BUNDLE_LINE_QUANTITY_MAX),
+  name: z.string().trim().min(2, 'Item name must be at least 2 characters').max(100).optional(),
+  description: z.string().trim().max(500).optional(),
 });
 
-/** The shared create schema with the typed price swapped for the cost stack. */
-export const adminCreateBundleSchema = createBundleSchema.omit({ price: true, currency: true }).merge(bundlePricingSchema);
+/** A bundle's lines. One line per catalogue item: raise its quantity instead of repeating it. */
+export const bundleLinesSchema = z
+  .array(bundleLineSchema)
+  .min(1, 'At least one item is required')
+  .max(BUNDLE_LINES_MAX, `A bundle can hold at most ${BUNDLE_LINES_MAX} different items`)
+  .refine(
+    (lines) => new Set(lines.map((l) => l.customItemId)).size === lines.length,
+    'Each catalogue item can appear once: raise its quantity instead',
+  );
 
+/**
+ * Pricing a bundle. A bundle built from the catalogue is priced from its lines:
+ * `items` for one not yet saved, its stored lines once saved (whatever the body
+ * says). `sourcingNgn` is only for a legacy bundle whose lines are not all
+ * linked to the catalogue yet. The API decides which applies.
+ */
+export const bundlePricingSchema = costStackSchema.extend({
+  /** Legacy bundles only: what one bundle's goods cost to buy, in kobo. */
+  sourcingNgn: koboSchema.refine((v) => v > 0, 'The goods cost must be more than zero').optional(),
+  /** A bundle not yet saved: the lines to cost. */
+  items: bundleLinesSchema.optional(),
+});
+
+/**
+ * The shared create schema with the typed price swapped for the cost stack and
+ * the free-text items for catalogue lines. The goods cost is the catalogue
+ * cost of those lines, worked out by the API.
+ */
+export const adminCreateBundleSchema = createBundleSchema
+  .omit({ price: true, currency: true, items: true })
+  .merge(costStackSchema)
+  .extend({ items: bundleLinesSchema });
+
+export type BundleLine = z.infer<typeof bundleLineSchema>;
 export type BundlePricingBody = z.infer<typeof bundlePricingSchema>;
 export type AdminCreateBundleInput = z.infer<typeof adminCreateBundleSchema>;
 
@@ -260,6 +300,14 @@ export const fulfilmentRulesSchema = z.object({
   requireRecipientConfirmation: z.boolean(),
 });
 
+/** Admin → Settings: the limits on customers editing a bundle. */
+export const bundleEditRulesSchema = z.object({
+  enabled: z.boolean(),
+  minPricePercent: z.number().int().min(0).max(100),
+  maxQuantity: z.number().int().min(1).max(BUNDLE_LINE_QUANTITY_MAX),
+});
+
+export type BundleEditRulesInput = z.infer<typeof bundleEditRulesSchema>;
 export type SubscriptionRulesInput = z.infer<typeof subscriptionRulesSchema>;
 export type FulfilmentRulesInput = z.infer<typeof fulfilmentRulesSchema>;
 

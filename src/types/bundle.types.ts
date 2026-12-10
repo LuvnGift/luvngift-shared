@@ -7,6 +7,11 @@ export interface BundleItem {
   name: string;
   description?: string;
   quantity: number;
+  /**
+   * The catalogue item this line is. Null only on a line saved before bundles
+   * were built from the catalogue. Carries no cost: costs are admin-only.
+   */
+  customItemId?: string | null;
 }
 
 export interface Bundle {
@@ -29,6 +34,11 @@ export interface Bundle {
    * prerendered pages need no extra fetch. Null until one is approved.
    */
   rating?: ReviewRatingSummary | null;
+  /**
+   * The customer may edit this bundle (built from the catalogue, priced on the
+   * cost stack, editing switched on). Embedded on the bundle detail read only.
+   */
+  editable?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
