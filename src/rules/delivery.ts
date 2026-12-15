@@ -26,3 +26,22 @@ export function formatDeliveryDates(from: string | Date, windowDays: number): st
   const startLabel = start.toLocaleDateString('en-GB', sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'long' });
   return `${startLabel}–${endLabel}`;
 }
+
+/**
+ * Where a delivery photo came from. ADMIN-ONLY: never shown to the buyer or
+ * the partner. CAMERA / GALLERY are what the partner's link reports (the
+ * phone's own picker, so it is a signal, not proof: a crafted request could
+ * lie). A GALLERY photo could be an old one and deserves a look. ADMIN is a
+ * photo uploaded from the order panel.
+ */
+export const DELIVERY_PROOF_SOURCES = ['CAMERA', 'GALLERY', 'ADMIN'] as const;
+export type DeliveryProofSource = (typeof DELIVERY_PROOF_SOURCES)[number];
+/** What the partner's link may send. ADMIN is set by the server only. */
+export const PARTNER_PROOF_SOURCES = ['CAMERA', 'GALLERY'] as const satisfies readonly DeliveryProofSource[];
+export type PartnerProofSource = (typeof PARTNER_PROOF_SOURCES)[number];
+
+export const DELIVERY_PROOF_SOURCE_LABEL: Record<DeliveryProofSource, string> = {
+  CAMERA: 'Taken with the camera',
+  GALLERY: 'Chosen from the gallery: check it is from this delivery',
+  ADMIN: 'Uploaded by admin',
+};
