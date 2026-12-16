@@ -16,7 +16,30 @@ export interface MarketingIssue {
   /** True when admin set it; false when the job filled it in automatically. */
   chosenByAdmin: boolean;
   sentAt: string | null;
-  stats: { sent: number; clicked: number; unsubscribed: number };
+  stats: MarketingIssueStats;
+}
+
+export interface MarketingIssueStats {
+  sent: number;
+  clicked: number;
+  unsubscribed: number;
+}
+
+/**
+ * GET /admin/marketing/issues: past issues, newest first (paginated). A
+ * week with no row had no issue: the job writes one whenever it runs.
+ */
+export interface MarketingIssueHistoryRow {
+  weekOf: string;
+  sentAt: string | null;
+  chosenByAdmin: boolean;
+  headline: string | null;
+  /** In the issue's order; a bundle deleted since is left out. */
+  bundles: { id: string; name: string; slug: string }[];
+  stats: MarketingIssueStats & {
+    /** Clicked this issue, then paid for an order within 7 days of the click. */
+    paidAfterClick: number;
+  };
 }
 
 /** GET /admin/marketing/issues/:weekOf/preview */
@@ -25,6 +48,11 @@ export interface MarketingIssuePreview {
   html: string;
   /** How many people it would go to if it ran now. */
   recipients: number;
+  /**
+   * Opted in and not yet sent this issue, but left out because they paid for
+   * an order in the last MARKETING_RECENT_BUYER_DAYS.
+   */
+  recentBuyersExcluded: number;
 }
 
 /** GET /admin/metrics/funnel: customers who registered in the last `days`. */
