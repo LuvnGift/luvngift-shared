@@ -81,3 +81,26 @@ export function sameStaffPermissions(
 ): boolean {
   return normaliseStaffPermissions(a).join() === normaliseStaffPermissions(b).join();
 }
+
+// ─── Follow-ups (ops notes with a date) ──────────────────────────────────────
+
+/** How far ahead a follow-up may be set. Further out is a plan, not a follow-up. */
+export const OPS_FOLLOW_UP_MAX_DAYS = 90;
+
+const LAGOS_OFFSET_MS = 60 * 60 * 1000; // UTC+1, no daylight saving
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Today's date in Lagos as YYYY-MM-DD: follow-ups are due by the Head's calendar, not UTC's. */
+export function lagosDate(now: Date = new Date(), addDays = 0): string {
+  return new Date(now.getTime() + LAGOS_OFFSET_MS + addDays * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Why a follow-up date cannot be used, or null. Today (Lagos) up to OPS_FOLLOW_UP_MAX_DAYS ahead. */
+export function followUpDateProblem(date: string, now: Date = new Date()): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00Z`).getTime())) {
+    return 'Choose a date';
+  }
+  if (date < lagosDate(now)) return 'Choose today or a later date';
+  if (date > lagosDate(now, OPS_FOLLOW_UP_MAX_DAYS)) return `Choose a date within ${OPS_FOLLOW_UP_MAX_DAYS} days`;
+  return null;
+}

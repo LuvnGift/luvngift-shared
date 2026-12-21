@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  OPS_FOLLOW_UP_MAX_DAYS,
+  followUpDateProblem,
+  lagosDate,
   STAFF_PERMISSIONS,
   STAFF_PRESETS,
   StaffPermission,
@@ -114,5 +117,23 @@ describe('delivery due date', () => {
 
   it('gives null for an unreadable date', () => {
     expect(deliveryDueBy({ placedAt: 'not a date', leadDays: 1, windowDays: 1 })).toBeNull();
+  });
+});
+
+describe('follow-up dates', () => {
+  // 23:30 UTC on 21 Dec is already 22 Dec in Lagos.
+  const now = new Date('2026-12-21T23:30:00Z');
+
+  it('counts days by the Lagos calendar', () => {
+    expect(lagosDate(now)).toBe('2026-12-22');
+    expect(lagosDate(new Date('2026-12-21T22:59:00Z'))).toBe('2026-12-21');
+  });
+
+  it('accepts today up to 90 days ahead, nothing earlier or later', () => {
+    expect(followUpDateProblem('2026-12-22', now)).toBeNull();
+    expect(followUpDateProblem('2026-12-21', now)).toMatch(/today or a later/);
+    expect(followUpDateProblem(lagosDate(now, OPS_FOLLOW_UP_MAX_DAYS), now)).toBeNull();
+    expect(followUpDateProblem(lagosDate(now, OPS_FOLLOW_UP_MAX_DAYS + 1), now)).toMatch(/within 90 days/);
+    expect(followUpDateProblem('22/12/2026', now)).toBe('Choose a date');
   });
 });

@@ -154,9 +154,14 @@ export interface OpsNote {
   isFlag: boolean;
   /** For the partner portal: whether the partner may read it. Always false today. */
   partnerVisible: boolean;
+  authorId: string;
   authorName: string;
   createdAt: string;
   resolvedAt: string | null;
   resolvedByName: string | null;
   resolution: string | null;
+  /** The day the author asked to be reminded (YYYY-MM-DD, Lagos), or null. */
+  followUpOn: string | null;
+  /** When the author marked the follow-up done. */
+  followUpDoneAt: string | null;
 }

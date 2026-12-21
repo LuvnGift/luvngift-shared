@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { StaffPermission, UserRole } from '../types/common.types';
 import { NIGERIAN_STATES } from '../constants';
-import { STAFF_TITLE_MAX } from '../rules/staff';
+import { STAFF_TITLE_MAX, followUpDateProblem } from '../rules/staff';
 import { paginationSchema } from './common.schemas';
 import { OPS_ORDER_VIEWS } from '../types/ops.types';
 
@@ -36,6 +36,15 @@ export const createOpsNoteSchema = z.object({
   body: z.string().trim().min(3, 'Write at least a few words').max(OPS_NOTE_MAX),
   /** A flag asks head office to act (and emails them); a plain note is a record. */
   isFlag: z.boolean().optional().default(false),
+  /** Remind the author on this day (Lagos, YYYY-MM-DD): it shows in their follow-ups and morning email. */
+  followUpOn: z
+    .string()
+    .trim()
+    .superRefine((v, ctx) => {
+      const problem = followUpDateProblem(v);
+      if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+    })
+    .optional(),
 });
 export type CreateOpsNoteInput = z.infer<typeof createOpsNoteSchema>;
 
@@ -76,3 +85,9 @@ export const opsOrderListSchema = paginationSchema.extend({
     .optional(),
 });
 export type OpsOrderListQueryInput = z.infer<typeof opsOrderListSchema>;
+
+/** The signed-in staff member's own open follow-ups: due (today or earlier, Lagos) or upcoming. */
+export const opsFollowUpListSchema = paginationSchema.extend({
+  scope: z.enum(['due', 'upcoming']).optional().default('due'),
+});
+export type OpsFollowUpListQuery = z.infer<typeof opsFollowUpListSchema>;
