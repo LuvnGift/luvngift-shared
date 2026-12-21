@@ -10,3 +10,4 @@ export * from './forms.schemas';
 export * from './partner-payout.schemas';
 export * from './review.schemas';
 export * from './marketing.schemas';
+export * from './staff.schemas';
