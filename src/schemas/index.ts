@@ -11,3 +11,4 @@ export * from './partner-payout.schemas';
 export * from './review.schemas';
 export * from './marketing.schemas';
 export * from './staff.schemas';
+export * from './partner-request.schemas';
