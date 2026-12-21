@@ -49,6 +49,8 @@ export interface OrderConversation {
   messages: OrderMessage[];
   /** Admin view only: the buyer's tax rate, so a quote can be previewed. */
   tax?: { rate: number; label: string };
+  /** Admin view only: the Head of Partner Network's current goods cost, if any. */
+  costProposal?: AdminCostProposal | null;
 }
 
 /** One stream of messages and quote events, oldest first. */
@@ -56,3 +58,44 @@ export type TimelineEntry =
   | { kind: 'message'; at: string; message: OrderMessage }
   | { kind: 'quote'; at: string; quote: CustomOrderQuote }
   | { kind: 'response'; at: string; quote: CustomOrderQuote };
+
+/** One cost-of-goods proposal from the Head of Partner Network. Naira only, kobo. */
+export interface CustomCostProposalView {
+  id: string;
+  goodsNgn: number;
+  note: string | null;
+  suggestedPartner: { id: string; name: string } | null;
+  createdByName: string;
+  createdAt: string;
+}
+
+/** A custom request as staff see it: what is asked and where, never the buyer or their budget. */
+export interface OpsCustomRequest {
+  id: string;
+  reference: string;
+  createdAt: string;
+  quoteStatus: QuoteStatus;
+  /** The request text without its Budget line. */
+  request: string;
+  deliveryCity: string;
+  deliveryState: string;
+  preferredDeliveryDate: string | null;
+  latestProposal: CustomCostProposalView | null;
+  /** Why a cost cannot be proposed now, or null. */
+  proposalBlock: string | null;
+}
+
+/** One custom request for staff, with the partners covering its state (who may be suggested). */
+export interface OpsCustomRequestDetail extends OpsCustomRequest {
+  partners: { id: string; name: string }[];
+}
+
+/**
+ * The latest proposal on the admin conversation, with what the customer would
+ * pay if it were quoted at the settings defaults (packaging, platform share,
+ * HIGH band fee, today's rate), in the ORDER's currency. Null when no rate.
+ */
+export interface AdminCostProposal extends CustomCostProposalView {
+  suggestedSubtotal: number | null;
+  currency: string;
+}
