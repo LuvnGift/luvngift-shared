@@ -82,3 +82,32 @@ export function customOrderStatusBlock(
   }
   return null;
 }
+
+/**
+ * A custom request's text carries the customer's `Budget:` line. Neither the
+ * partner nor staff see money (a sourcer who can see the budget prices to
+ * it), so every non-admin view drops that line.
+ */
+export function withoutBudgetLine(text: string | null): string | null {
+  if (!text) return text;
+  return text
+    .split('\n')
+    .filter((line) => !/^\s*budget\s*:/i.test(line))
+    .join('\n');
+}
+
+/**
+ * Where the Head of Partner Network may still propose a cost of goods: before
+ * a quote is out, or when the customer asked for changes or said no. Once a
+ * price is accepted it is fixed, and a quote waiting for an answer is already
+ * priced.
+ */
+export const COST_PROPOSABLE_STATUSES: readonly QuoteStatus[] = ['AWAITING_QUOTE', 'CHANGES_REQUESTED', 'DECLINED'];
+
+export function customCostProposalBlock(order: { status: string; quoteStatus?: QuoteStatus | null }): string | null {
+  if (!order.quoteStatus) return 'This is not a custom request.';
+  if (order.status !== 'PENDING' || !COST_PROPOSABLE_STATUSES.includes(order.quoteStatus)) {
+    return 'This request is quoted or closed, so a cost can no longer be proposed.';
+  }
+  return null;
+}

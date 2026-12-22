@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { KOBO_STORED_MAX, koboSchema } from './admin.schemas';
+import { paginationSchema } from './common.schemas';
 
 /**
  * The custom gift request conversation. The API validates with these and the
@@ -56,3 +58,26 @@ export const sendQuoteSchema = z.object({
 
 export type RespondToQuoteInput = z.infer<typeof respondToQuoteSchema>;
 export type SendQuoteInput = z.infer<typeof sendQuoteSchema>;
+
+export const CUSTOM_COST_NOTE_MAX = 1000;
+
+/**
+ * The Head of Partner Network's cost of the goods for a custom request, in
+ * kobo: what a partner would spend sourcing it. Head office prices the quote
+ * from it; nothing is sent to the customer.
+ */
+export const proposeCustomCostSchema = z.object({
+  goodsNgn: koboSchema
+    .refine((v) => v > 0, 'Enter the cost of the goods')
+    .refine((v) => v <= KOBO_STORED_MAX, 'That is more than one order can hold'),
+  note: z.string().trim().max(CUSTOM_COST_NOTE_MAX).optional(),
+  /** A partner who could do it (approved and active), as a suggestion to head office. */
+  suggestedVendorId: z.string().cuid('Invalid ID format').optional(),
+});
+export type ProposeCustomCostInput = z.infer<typeof proposeCustomCostSchema>;
+
+/** Staff's custom requests list: those still waiting for a cost (open) or every one. */
+export const opsCustomRequestListSchema = paginationSchema.extend({
+  scope: z.enum(['open', 'all']).optional().default('open'),
+});
+export type OpsCustomRequestListQuery = z.infer<typeof opsCustomRequestListSchema>;

@@ -11,3 +11,6 @@ export * from './payout.types';
 export * from './review.types';
 export * from './marketing.types';
 export * from './catalogue.types';
+export * from './ops.types';
+export * from './partner-request.types';
+export * from './commission.types';
