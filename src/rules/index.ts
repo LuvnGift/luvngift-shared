@@ -28,3 +28,4 @@ export * from './bundle-edit';
 export * from './catalogue-import';
 export * from './staff';
 export * from './partner-requests';
+export * from './commission';
