@@ -15,6 +15,7 @@ export * from './order-ref';
 export * from './vendor-assignment';
 export * from './delivery';
 export * from './custom-orders';
+export * from './order-messages';
 export * from './plans';
 export * from './pricing';
 export * from './cost-stack';
