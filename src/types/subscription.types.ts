@@ -144,6 +144,8 @@ export interface BoxCatalogueItem {
   category: string;
   /** The admin-chosen aisle icon key (see ITEM_CATEGORY_ICONS). */
   categoryIcon?: string | null;
+  /** False = a one-off category, listed only behind "show all" (see recurringView). */
+  categoryRecurring?: boolean | null;
   share: number | null;
 }
 

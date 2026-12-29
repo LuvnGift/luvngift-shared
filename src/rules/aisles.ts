@@ -28,6 +28,8 @@ export interface AisleItem {
   description?: string | null;
   category: string;
   share?: number | null;
+  /** The category's recurring switch (see isRecurringItem); older API responses omit it. */
+  categoryRecurring?: boolean | null;
 }
 
 export interface Aisle<T extends AisleItem> {
@@ -72,6 +74,33 @@ export function searchItems<T extends AisleItem>(items: T[], query: string): T[]
     const text = `${item.name} ${item.description ?? ''} ${item.category}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
+}
+
+/**
+ * Whether an item suits a box that comes again and again. Admin sets it per
+ * catalogue category (Admin -> Catalogue -> Categories): groceries are
+ * recurring, things like flowers or a cake are one-off gifts. Only an explicit
+ * `false` makes an item one-off, so a response without the flag (an older API)
+ * shows everything, as before.
+ */
+export function isRecurringItem(item: AisleItem): boolean {
+  return item.categoryRecurring !== false;
+}
+
+/**
+ * What a recurring box's picker lists: recurring items, plus anything already
+ * in the box (an item never vanishes from under the subscriber), unless they
+ * asked to see everything. `otherCount` is how many items "show all" adds,
+ * whether or not it is on, so the toggle can say so. One-off items are a
+ * default view, not a rule: the API accepts them in a box.
+ */
+export function recurringView<T extends AisleItem>(
+  items: T[],
+  picked: Record<string, number>,
+  showAll: boolean,
+): { items: T[]; otherCount: number } {
+  const usual = items.filter((item) => isRecurringItem(item) || picked[item.id]);
+  return { items: showAll ? items : usual, otherCount: items.length - usual.length };
 }
 
 /** A search box is worth its space only once the catalogue is long. */
