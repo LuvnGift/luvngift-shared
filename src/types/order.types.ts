@@ -62,13 +62,35 @@ export interface Order {
   deliveryProofNote?: string | null;
   /** When the recipient confirmed with the delivery code. */
   recipientConfirmedAt?: string | null;
-  invoiceUrl?: string;
+  /**
+   * The invoice, once the PDF is generated. It carries no file URL: a client
+   * asks for a short-lived download link (`InvoiceDownloadLink`) when the
+   * person clicks, so the PDF is only ever served from our own domain.
+   */
+  invoice?: OrderInvoice | null;
   items: OrderItem[];
   payment?: OrderPayment;
   createdAt: Date;
   updatedAt: Date;
 }
 
+/** What a customer's order says about its invoice. */
+export interface OrderInvoice {
+  invoiceNumber: string;
+  createdAt: string;
+}
+
+/**
+ * `GET /orders/:id/invoice-link` (customer) and `/admin/orders/:id/invoice-link`:
+ * a link on our domain that serves the PDF until `expiresAt`. Open it straight
+ * away; it is minted per click and never stored.
+ */
+export interface InvoiceDownloadLink {
+  url: string;
+  expiresAt: string;
+}
+
+/** Admin reads only. `pdfUrl` is where the file is stored, not a link to give out. */
 export interface Invoice {
   id: string;
   orderId: string;
