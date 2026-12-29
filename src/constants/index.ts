@@ -42,6 +42,15 @@ export const BUSINESS = {
    * this is blank rather than showing a placeholder.
    */
   phone: '' as string,
+  /**
+   * Official social profiles, for footer links and the Organization `sameAs`.
+   * Canonical page URLs, not share links: those carry tracking parameters and
+   * can stop working. Facebook is the numeric page id until a username is set.
+   */
+  social: {
+    instagram: 'https://www.instagram.com/luvngift/',
+    facebook: 'https://www.facebook.com/profile.php?id=61597515517750',
+  },
 } as const;
 
 /** One-line postal address, e.g. "3354 Woodroffe Avenue, Nepean, Ontario K2J 0A8, Canada". */
