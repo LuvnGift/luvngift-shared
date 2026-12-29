@@ -39,8 +39,22 @@ export interface Bundle {
    * cost stack, editing switched on). Embedded on the bundle detail read only.
    */
   editable?: boolean;
+  /**
+   * The sale running when the API answered, or null. Embedded on public reads
+   * (prerendered pages need no extra fetch); a cached page can outlive the
+   * sale, so check `isSaleLive` before showing it. Checkout applies it.
+   */
+  sale?: PublicBundleSale | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** A running sale as customers see it. Never says which sale row it is. */
+export interface PublicBundleSale {
+  name: string;
+  percent: number;
+  /** ISO instant the sale ends. */
+  endsAt: string;
 }
 
 export interface Faq {

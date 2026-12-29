@@ -68,6 +68,9 @@ export interface Order {
    * person clicks, so the PDF is only ever served from our own domain.
    */
   invoice?: OrderInvoice | null;
+  /** The sale the bundle was bought in, and its percent at checkout (`subtotal` is already the sale price). */
+  sale?: { name: string } | null;
+  salePercent?: number | null;
   items: OrderItem[];
   payment?: OrderPayment;
   createdAt: Date;
