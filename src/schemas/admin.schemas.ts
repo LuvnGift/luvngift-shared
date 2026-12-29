@@ -8,6 +8,8 @@ import { totpCodeSchema } from './partner-payout.schemas';
 import { FULFILMENT_BANDS, bandFeeProblem } from '../rules/fulfilment-bands';
 import { NIGERIAN_STATES } from '../constants';
 import { BUNDLE_LINES_MAX, BUNDLE_LINE_QUANTITY_MAX } from '../rules/bundle-edit';
+import { ADMIN_INBOX_SECTIONS } from '../rules/admin-inbox';
+import { paginationSchema } from './common.schemas';
 
 /**
  * The admin dashboard's wire contract with the API. The API validates every
@@ -472,3 +474,18 @@ export const createRoadmapItemSchema = z.object({
 export const updateRoadmapItemSchema = createRoadmapItemSchema.partial();
 export type CreateRoadmapItemInput = z.infer<typeof createRoadmapItemSchema>;
 export type UpdateRoadmapItemInput = z.infer<typeof updateRoadmapItemSchema>;
+
+// ─── Admin inbox ────────────────────────────────────────────────────────────
+
+export const adminInboxSectionSchema = z.enum(ADMIN_INBOX_SECTIONS);
+
+/** GET /admin/notifications. `unread=true` keeps only what this admin has not read. */
+export const adminInboxListSchema = paginationSchema.extend({
+  section: adminInboxSectionSchema.optional(),
+  unread: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+});
+export type AdminInboxListQuery = z.infer<typeof adminInboxListSchema>;
+
+/** POST /admin/notifications/read: everything, or one section. */
+export const adminInboxMarkReadSchema = z.object({ section: adminInboxSectionSchema.optional() });
+export type AdminInboxMarkReadInput = z.infer<typeof adminInboxMarkReadSchema>;
