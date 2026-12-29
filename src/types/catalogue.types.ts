@@ -1,3 +1,16 @@
+import type { ItemCategoryIcon } from '../rules/aisles';
+
+/** A catalogue category as GET /admin/item-categories returns it. */
+export interface AdminItemCategory {
+  id: string;
+  name: string;
+  icon: ItemCategoryIcon;
+  sortOrder: number;
+  /** Listed by default in recurring box pickers; false = one-off gifts (see isRecurringItem). */
+  isRecurring: boolean;
+  _count: { items: number };
+}
+
 /** The result of a catalogue import, previewed or applied. */
 
 export type CatalogueImportAction = 'create' | 'update' | 'unchanged' | 'error';

@@ -235,12 +235,16 @@ const categoryName = z.string().trim().min(2).max(ITEM_CATEGORY_NAME_MAX);
 export const createItemCategorySchema = z.object({
   name: categoryName,
   icon: z.enum(ITEM_CATEGORY_ICONS).optional(),
+  /** Shown by default in recurring box pickers (see isRecurringItem). Default true. */
+  isRecurring: z.boolean().optional(),
 });
 
 export const updateItemCategorySchema = z
-  .object({ name: categoryName, icon: z.enum(ITEM_CATEGORY_ICONS) })
+  .object({ name: categoryName, icon: z.enum(ITEM_CATEGORY_ICONS), isRecurring: z.boolean() })
   .partial()
-  .refine((v) => v.name !== undefined || v.icon !== undefined, { message: 'Nothing to change' });
+  .refine((v) => v.name !== undefined || v.icon !== undefined || v.isRecurring !== undefined, {
+    message: 'Nothing to change',
+  });
 
 /** Every category id, in the new aisle order. */
 export const reorderItemCategoriesSchema = z.object({
