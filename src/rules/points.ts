@@ -62,3 +62,24 @@ export function planRedemption(
 }
 
 export const formatPoints = (n: number) => n.toLocaleString('en-GB');
+
+/**
+ * Only an ALLOWANCE box can be left unfilled, so only it earns points. A
+ * curated box always arrives complete and a basket is priced on what is in it
+ * (Terms § 9). A missing kind is an API older than curated plans: ALLOWANCE.
+ */
+export const planKindEarnsPoints = (kind: string | null | undefined): boolean =>
+  (kind ?? 'ALLOWANCE') === 'ALLOWANCE';
+
+/**
+ * Whether to show someone their points at all: they have points to spend, have
+ * had some, or are on a plan that earns them. Otherwise a curated or basket
+ * subscriber is shown "0 points" and an earning rule that can never apply.
+ */
+export function pointsAreRelevant(
+  points: { balance: number; historyCount: number },
+  subscriptions: { status: string; plan?: { kind?: string | null } | null }[],
+): boolean {
+  if (points.balance > 0 || points.historyCount > 0) return true;
+  return subscriptions.some((s) => s.status !== 'CANCELLED' && planKindEarnsPoints(s.plan?.kind));
+}
