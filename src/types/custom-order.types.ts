@@ -1,8 +1,10 @@
 import type { Currency } from './common.types';
+import type { OrderKind } from '../rules/order-messages';
 
 /**
- * The custom gift request conversation (request → quote → accept → pay), as
- * the API sends it to the customer (web and mobile) and to admin.
+ * The order conversation, as the API sends it to the customer (web and mobile)
+ * and to admin. Every order kind has the message thread; only a custom gift
+ * request (request → quote → accept → pay) has quotes.
  */
 
 export const QUOTE_STATUSES = ['AWAITING_QUOTE', 'QUOTED', 'CHANGES_REQUESTED', 'ACCEPTED', 'DECLINED'] as const;
@@ -44,9 +46,14 @@ export interface OrderMessage {
 }
 
 export interface OrderConversation {
-  quoteStatus: QuoteStatus;
+  kind: OrderKind;
+  /** Null on bundle and subscription orders, which have no quotes. */
+  quoteStatus: QuoteStatus | null;
+  /** Always empty unless `kind` is CUSTOM. */
   quotes: CustomOrderQuote[];
   messages: OrderMessage[];
+  /** Why a new message cannot be posted now (`orderMessagingBlock`), or null. */
+  messagingBlock: string | null;
   /** Admin view only: the buyer's tax rate, so a quote can be previewed. */
   tax?: { rate: number; label: string };
   /** Admin view only: the Head of Partner Network's current goods cost, if any. */
