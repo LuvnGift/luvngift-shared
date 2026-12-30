@@ -91,7 +91,12 @@ export function availableIn(availableStates: string[], state: string): boolean {
 export interface BundleQuote {
   /** False when the lines are the published bundle: the published price applies. */
   edited: boolean;
+  /** What the customer pays: the sale price while a sale runs. */
   usdCents: number;
+  /** The price before any sale (equal to `usdCents` with no sale). */
+  listUsdCents: number;
+  /** The sale applied, or null. */
+  sale: { name: string; percent: number; endsAt: string } | null;
   /** The floor from the admin setting; an edit priced below it is refused. */
   minimumUsdCents: number;
   belowMinimum: boolean;

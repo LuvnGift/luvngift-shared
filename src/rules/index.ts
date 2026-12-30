@@ -31,3 +31,4 @@ export * from './staff';
 export * from './partner-requests';
 export * from './commission';
 export * from './admin-inbox';
+export * from './sales';

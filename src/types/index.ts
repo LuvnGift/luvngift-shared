@@ -15,3 +15,4 @@ export * from './ops.types';
 export * from './partner-request.types';
 export * from './commission.types';
 export * from './admin-inbox.types';
+export * from './sale.types';

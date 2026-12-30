@@ -10,6 +10,14 @@ import { NIGERIAN_STATES } from '../constants';
 import { BUNDLE_LINES_MAX, BUNDLE_LINE_QUANTITY_MAX } from '../rules/bundle-edit';
 import { ADMIN_INBOX_SECTIONS } from '../rules/admin-inbox';
 import { paginationSchema } from './common.schemas';
+import {
+  SALE_BUNDLES_MAX,
+  SALE_NAME_MAX,
+  SALE_NAME_MIN,
+  SALE_PERCENT_MAX,
+  SALE_PERCENT_MIN,
+  SALE_STATUSES,
+} from '../rules/sales';
 
 /**
  * The admin dashboard's wire contract with the API. The API validates every
@@ -493,3 +501,56 @@ export type AdminInboxListQuery = z.infer<typeof adminInboxListSchema>;
 /** POST /admin/notifications/read: everything, or one section. */
 export const adminInboxMarkReadSchema = z.object({ section: adminInboxSectionSchema.optional() });
 export type AdminInboxMarkReadInput = z.infer<typeof adminInboxMarkReadSchema>;
+
+// ─── Bundle sales ────────────────────────────────────────────────────────────
+
+const saleName = z.string().trim().min(SALE_NAME_MIN).max(SALE_NAME_MAX);
+const salePercent = z.number().int().min(SALE_PERCENT_MIN).max(SALE_PERCENT_MAX);
+/** An instant, as `Date.toISOString()` writes it. The API checks the window (saleWindowProblem). */
+const saleInstant = z.string().datetime();
+const saleBundleIds = z
+  .array(z.string().min(1).max(40))
+  .max(SALE_BUNDLES_MAX)
+  .refine((ids) => new Set(ids).size === ids.length, 'Each bundle can be listed once');
+
+/** POST /admin/sales. No `startsAt` = starts when saved. */
+export const createSaleSchema = z.object({
+  name: saleName,
+  percent: salePercent,
+  startsAt: saleInstant.optional(),
+  endsAt: saleInstant,
+  bundleIds: saleBundleIds.default([]),
+});
+
+/** PATCH /admin/sales/:id. Bundles are changed with setSaleBundlesSchema. */
+export const updateSaleSchema = z
+  .object({ name: saleName, percent: salePercent, startsAt: saleInstant, endsAt: saleInstant })
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to change' });
+
+/** PUT /admin/sales/:id/bundles: the full list the sale should hold. */
+export const setSaleBundlesSchema = z.object({ bundleIds: saleBundleIds });
+
+/**
+ * POST /admin/sales/check: what a sale would do to these bundles, before it is
+ * saved (sale prices and refusals). `saleId` = the sale being edited, so its
+ * own window is not counted as an overlap.
+ */
+export const checkSaleSchema = z.object({
+  saleId: z.string().min(1).max(40).optional(),
+  percent: salePercent,
+  startsAt: saleInstant.optional(),
+  endsAt: saleInstant,
+  bundleIds: saleBundleIds,
+});
+
+/** GET /admin/sales */
+export const adminSalesListSchema = paginationSchema.extend({
+  status: z.enum(SALE_STATUSES).optional(),
+});
+
+export type CreateSaleInput = z.infer<typeof createSaleSchema>;
+export type UpdateSaleInput = z.infer<typeof updateSaleSchema>;
+export type SetSaleBundlesInput = z.infer<typeof setSaleBundlesSchema>;
+export type AdminSalesListQuery = z.infer<typeof adminSalesListSchema>;
+export type CheckSaleInput = z.infer<typeof checkSaleSchema>;
