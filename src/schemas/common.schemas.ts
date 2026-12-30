@@ -4,11 +4,22 @@ import { z } from 'zod';
  * Path parameter validation schemas - used across all API routes
  */
 
+/**
+ * A row id: Prisma's cuid, or a UUID. Rows the app creates get cuids, but
+ * rows a migration inserts get Postgres `gen_random_uuid()` (the seeded
+ * catalogue categories, for one). Accepting only cuids made those rows
+ * impossible to edit or delete from admin ("Invalid ID format").
+ */
+const rowId = z.string()
+  .trim()
+  .refine(
+    (v) => z.string().cuid().safeParse(v).success || z.string().uuid().safeParse(v).success,
+    'Invalid ID format',
+  );
+
 // Single ID parameter validation
 export const idParamSchema = z.object({
-  id: z.string()
-    .trim()
-    .cuid('Invalid ID format'),
+  id: rowId,
 });
 
 // Slug parameter validation (for occasions, bundles, etc.)
