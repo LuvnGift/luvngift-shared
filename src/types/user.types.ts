@@ -39,6 +39,12 @@ export interface User {
  */
 export interface GeoCountryResponse {
   country: string | null;
+  /**
+   * Whether analytics wait for a yes in this visitor's region
+   * (`analyticsConsentRequired`). Optional: older web builds do not send it,
+   * and a client reading none must treat it as true.
+   */
+  consentRequired?: boolean;
 }
 
 export interface Address {

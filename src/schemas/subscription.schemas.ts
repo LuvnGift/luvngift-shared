@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { OFFERED_INTERVALS, SUBSCRIPTION_BILLINGS, SUBSCRIPTION_INTERVALS } from '../types/subscription.types';
 import { MIN_REDEEM } from '../rules/points';
+import { trafficFields } from './traffic.schemas';
 
 /**
  * Recurring gifting validation, shared by API middleware, web forms and mobile
@@ -61,6 +62,7 @@ export const createSubscriptionSchema = z.object({
   firstDeliveryDate: firstDeliveryDateSchema,
   expectedAmount: expectedAmountSchema,
   billing: subscriptionBillingSchema.optional(),
+  ...trafficFields,
 });
 
 export const updateSubscriptionItemsSchema = z.object({
