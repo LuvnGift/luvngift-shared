@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MIN_REDEEM } from '../rules/points';
 import { editedBundleLinesSchema } from './bundle.schemas';
+import { orderTrafficFields } from './traffic.schemas';
 
 // ── Reusable primitives ──────────────────────────────────────────────────────
 
@@ -80,6 +81,8 @@ export const createOrderSchema = z.object({
   currency: z.enum(['CAD', 'USD', 'GBP']).optional(),
   /** Points to spend on this order; spent only once it is paid. */
   redeemPoints: z.number().int().min(MIN_REDEEM).max(1_000_000).optional(),
+  /** The most recent source within the last-touch window, and the GA ids. */
+  ...orderTrafficFields,
 }).refine((data) => !!data.bundleId, {
   message: 'Choose a bundle',
   path: ['bundleId'],
@@ -130,6 +133,7 @@ export const customOrderSchema = z.object({
   deliveryState: placeField('Delivery state', 2, 50),
   personalMessage: z.string().trim().max(500, 'Message must be at most 500 characters').optional(),
   specialInstructions: z.string().trim().max(500, 'Instructions must be at most 500 characters').optional(),
+  ...orderTrafficFields,
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

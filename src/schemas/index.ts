@@ -13,3 +13,4 @@ export * from './marketing.schemas';
 export * from './staff.schemas';
 export * from './partner-request.schemas';
 export * from './commission.schemas';
+export * from './traffic.schemas';

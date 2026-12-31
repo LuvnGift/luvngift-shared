@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MARKETING_CONSENT_SOURCES } from '../rules/marketing';
+import { trafficFields } from './traffic.schemas';
 
 // ── Reusable primitives ──────────────────────────────────────────────────────
 
@@ -85,6 +86,8 @@ export const registerSchema = z.object({
   marketingOptIn: z.boolean().optional(),
   /** Which form it was ticked on, stored with the consent record. */
   marketingConsentSource: z.enum(MARKETING_CONSENT_SOURCES).optional(),
+  /** Where the person came from (web), or "app". Stored once, as the account's first source. */
+  ...trafficFields,
 });
 
 export const loginSchema = z.object({
@@ -128,6 +131,8 @@ export const changePasswordSchema = z.object({
 export const oauthExchangeSchema = z.object({
   code: z.string().min(1),
   marketingOptIn: z.boolean().optional(),
+  /** Recorded only when this exchange is the Google sign-up itself. */
+  ...trafficFields,
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
