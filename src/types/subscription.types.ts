@@ -180,6 +180,8 @@ export interface SubscriptionDelivery {
   status: string;
   createdAt: string;
   preferredDeliveryDate: string | null;
+  /** First day of the window promised for this delivery. */
+  deliveryWindowFrom: string | null;
   deliveryProofUrl: string | null;
   deliveryProofAt: string | null;
 }

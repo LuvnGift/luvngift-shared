@@ -43,7 +43,15 @@ export interface Order {
   deliveryCountry: string;
   personalMessage?: string;
   specialInstructions?: string;
+  /** The day the buyer asked for. Null/absent when they chose none. */
   preferredDeliveryDate?: Date;
+  /**
+   * The delivery window promised when the order was placed (first and last
+   * day). Set on bundle orders and subscription deliveries; absent on custom
+   * gift requests and on orders from before it was recorded.
+   */
+  deliveryWindowFrom?: Date | null;
+  deliveryWindowTo?: Date | null;
   subtotal: number;
   tax: number;
   total: number;
