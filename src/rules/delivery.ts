@@ -27,6 +27,46 @@ export function formatDeliveryDates(from: string | Date, windowDays: number): st
   return `${startLabel}–${endLabel}`;
 }
 
+/** "12–17 August" from the two days an order records. */
+export function formatDeliveryWindow(from: string | Date, to: string | Date): string {
+  const start = new Date(from);
+  const end = new Date(to);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
+  const opts = { timeZone: 'UTC' } as const;
+  const endLabel = end.toLocaleDateString('en-GB', { ...opts, day: 'numeric', month: 'long' });
+  if (end.toISOString().slice(0, 10) <= start.toISOString().slice(0, 10)) return endLabel;
+  const sameMonth = start.getUTCMonth() === end.getUTCMonth() && start.getUTCFullYear() === end.getUTCFullYear();
+  const startLabel = start.toLocaleDateString('en-GB', sameMonth ? { ...opts, day: 'numeric' } : { ...opts, day: 'numeric', month: 'long' });
+  return `${startLabel}–${endLabel}`;
+}
+
+export interface OrderDeliveryDates {
+  preferredDeliveryDate?: string | Date | null;
+  deliveryWindowFrom?: string | Date | null;
+  deliveryWindowTo?: string | Date | null;
+}
+
+/**
+ * What an order was promised, for the buyer, the partner and admin alike.
+ * The buyer's own date when they chose one (`chosen`); otherwise the window
+ * recorded at checkout. Null when neither exists (custom gift with no date).
+ */
+export function promisedDelivery(
+  o: OrderDeliveryDates,
+): { kind: 'CHOSEN'; label: string } | { kind: 'WINDOW'; label: string } | null {
+  if (o.preferredDeliveryDate) {
+    const d = new Date(o.preferredDeliveryDate);
+    if (!Number.isNaN(d.getTime())) {
+      return { kind: 'CHOSEN', label: d.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) };
+    }
+  }
+  if (o.deliveryWindowFrom && o.deliveryWindowTo) {
+    const label = formatDeliveryWindow(o.deliveryWindowFrom, o.deliveryWindowTo);
+    if (label) return { kind: 'WINDOW', label };
+  }
+  return null;
+}
+
 /**
  * Where a delivery photo came from. ADMIN-ONLY: never shown to the buyer or
  * the partner. CAMERA / GALLERY are what the partner's link reports (the
@@ -53,18 +93,30 @@ export interface DeliveryDueInput {
   placedAt: string | Date;
   /** The buyer's chosen date, when there is one. It replaces the window. */
   preferredDeliveryDate?: string | Date | null;
+  /**
+   * The last day of the window promised when the order was placed
+   * (`Order.deliveryWindowTo`). Wins over re-deriving it from today's
+   * settings, which may have changed since.
+   */
+  deliveryWindowTo?: string | Date | null;
   leadDays: number;
   windowDays: number;
 }
 
+const validDate = (v: string | Date | null | undefined): Date | null => {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
 /**
  * The last day a delivery was promised for: the buyer's chosen date, else the
- * end of the window (placed + lead + window). End of that day, so an order
- * due "today" is not overdue until tomorrow.
+ * end of the window recorded on the order, else the window re-derived from
+ * today's settings (placed + lead + window). End of that day, so an order due
+ * "today" is not overdue until tomorrow.
  */
 export function deliveryDueBy(input: DeliveryDueInput): Date | null {
-  const chosen = input.preferredDeliveryDate ? new Date(input.preferredDeliveryDate) : null;
-  const base = chosen && !Number.isNaN(chosen.getTime()) ? chosen : null;
+  const base = validDate(input.preferredDeliveryDate) ?? validDate(input.deliveryWindowTo);
   let due: Date;
   if (base) {
     due = new Date(base);

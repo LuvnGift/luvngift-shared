@@ -108,6 +108,23 @@ describe('delivery due date', () => {
     expect(due?.toISOString()).toBe('2026-11-05T23:59:59.999Z');
   });
 
+  it('uses the window recorded on the order over today’s settings', () => {
+    // Placed when the window ended on the 9th; settings have since widened it.
+    const due = deliveryDueBy({ placedAt, deliveryWindowTo: '2026-11-09T10:00:00.000Z', leadDays: 7, windowDays: 5 });
+    expect(due?.toISOString()).toBe('2026-11-09T23:59:59.999Z');
+  });
+
+  it('a chosen date still wins over the recorded window', () => {
+    const due = deliveryDueBy({
+      placedAt,
+      preferredDeliveryDate: '2026-11-12T12:00:00.000Z',
+      deliveryWindowTo: '2026-11-09T10:00:00.000Z',
+      leadDays: 7,
+      windowDays: 5,
+    });
+    expect(due?.toISOString()).toBe('2026-11-12T23:59:59.999Z');
+  });
+
   it('is not overdue on the due day itself, only after it', () => {
     const due = deliveryDueBy({ placedAt, leadDays: 0, windowDays: 0 });
     expect(isDeliveryOverdue(due, new Date('2026-11-01T23:00:00.000Z'))).toBe(false);
